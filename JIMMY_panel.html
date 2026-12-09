@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JIMMY · Panel</title>
+<!-- Estilos del panel -->
+<style>
+  :root { --vio:#4B1E78; --mag:#B0127A; --ama:#C99700; --gris:#5b5670; --borde:#ddd3ea; --suave:#f6f2fb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", Arial, sans-serif; color:#222; background:#efeaf5; }
+  .hoja { max-width: 1000px; margin: 24px auto; background:#fff; border-radius:10px; padding: 28px 32px; box-shadow: 0 2px 12px rgba(60,20,90,.12); }
+  h1 { margin:0; color:var(--vio); font-size: 26px; }
+  .sub { color:var(--gris); margin: 4px 0 0; font-size: 14px; }
+  .barra { height:4px; background:linear-gradient(90deg,var(--vio),var(--mag)); border-radius:2px; margin: 14px 0 18px; }
+  .panel { background: var(--suave); border:1px solid var(--borde); border-radius:8px; padding:14px 16px; margin-bottom:16px; }
+  .panel h2 { font-size:15px; margin:0 0 10px; color:var(--vio); }
+  button { font: inherit; border:0; border-radius:6px; padding:9px 14px; cursor:pointer; background:var(--vio); color:#fff; }
+  button.sec { background:#fff; color:var(--vio); border:1px solid var(--vio); }
+  button.peligro { background:#fff; color:#a01414; border:1px solid #a01414; }
+  button:disabled { opacity:.45; cursor:default; }
+  .fila { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .estado { font-size:14px; color:var(--gris); }
+  .estado.ok { color:#1d7a3a; } .estado.err { color:#a01414; }
+  label { font-size:13px; color:var(--gris); display:block; margin-bottom:3px; }
+  input[type=text], input[type=date], textarea { width:100%; font: inherit; padding:7px 9px; border:1px solid var(--borde); border-radius:6px; background:#fff; }
+  textarea { min-height: 60px; resize: vertical; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  .tarjetas { display:grid; grid-template-columns: repeat(4,1fr); gap:10px; margin: 6px 0 18px; }
+  .tarjeta { border:1px solid var(--borde); border-radius:8px; padding:10px 12px; }
+  .tarjeta .v { font-size:22px; font-weight:700; color:var(--vio); }
+  .tarjeta .e { font-size:12px; color:var(--gris); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { background:var(--vio); color:#fff; text-align:left; padding:7px 6px; font-weight:600; }
+  td { padding:6px; border-bottom:1px solid var(--borde); vertical-align:top; }
+  tr:nth-child(even) td { background:#faf7fd; }
+  .tag { display:inline-block; padding:1px 7px; border-radius:10px; font-size:12px; }
+  .t0 { background:#e3f4e8; color:#1d7a3a; } .t1 { background:#fff4d6; color:#7a5a00; }
+  .t2 { background:#fde3e3; color:#a01414; } .t3 { background:#eee; color:#555; }
+  .nota { font-size:12px; color:var(--gris); }
+  .solo-pdf { display:none !important; }
+  .tit-pdf { display:none; }
+  .firma { display:flex; gap:40px; margin-top:40px; }
+  .firma div { flex:1; border-top:1px solid #999; padding-top:4px; font-size:12px; color:var(--gris); text-align:center; }
+  #grafico svg { width:100%; height:auto; }
+
+  .barra-top { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
+  .pestanas { display:flex; gap:6px; margin: 4px 0 16px; border-bottom: 2px solid var(--borde); }
+  .pestana { background:none; color:var(--gris); border-radius:6px 6px 0 0; padding:8px 16px; }
+  .pestana.activa { background:var(--vio); color:#fff; }
+  .vivo { display:flex; gap:22px; flex-wrap:wrap; align-items:flex-start; }
+  #lienzo { width:560px; max-width:100%; aspect-ratio:160/128; image-rendering:pixelated; background:#120F20; border-radius:8px; border:3px solid #2a1e36; }
+  .mandos { display:grid; grid-template-columns: 1fr 1fr; gap:12px; width:300px; }
+  .mandos .ancho { grid-column: 1 / 3; }
+  .fis { position:relative; overflow:hidden; padding:16px 8px 12px; font-size:15px; border-radius:12px;
+         user-select:none; -webkit-user-select:none; touch-action:none; box-shadow:0 4px 0 rgba(0,0,0,.25); }
+  .fis b { display:block; font-size:26px; letter-spacing:1px; }
+  .fis small { display:block; font-size:12px; opacity:.85; margin-top:2px; }
+  .fis:active, .fis.apretado { transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.25); }
+  .fis .carga { position:absolute; left:0; bottom:0; height:5px; width:0; background:#ffd84d; }
+  .fis.largo .carga { background:#7CFC9A; }
+  #bA0 { background:#1d7a3a; } #bA1 { background:#2b5cab; }
+  .stop { background:#c8102e; font-weight:700; letter-spacing:1px; }
+  .stop b { font-size:24px; }
+  .mandos .modo { padding:10px; font-size:14px; }
+  .teclas { font-size:12px; color:var(--gris); line-height:1.6; margin-top:8px; width:300px; }
+  kbd { background:#fff; border:1px solid var(--borde); border-radius:4px; padding:0 5px; font-size:11px; }
+  #lienzo.grande { width:800px; }
+  .vivo-pie { display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+  .vivo-pie button { padding:6px 10px; font-size:13px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--gris); margin-right:auto; }
+  .punto { width:10px; height:10px; border-radius:50%; background:#bbb; }
+  .chip.ok .punto { background:#1d9a4a; box-shadow:0 0 0 3px #d7f0de; } .chip.ok { color:#1d7a3a; }
+  .chip.esp .punto { background:#e0a100; box-shadow:0 0 0 3px #fbefcc; } .chip.esp { color:#7a5a00; }
+  .chip.err .punto { background:#c8102e; } .chip.err { color:#a01414; }
+  .ok-t { color:#1d7a3a; } .err-t { color:#a01414; } .esp-t { color:var(--gris); }
+  .origen { display:inline-block; font-size:12px; padding:2px 8px; border-radius:10px; background:#ece6f3; color:var(--vio); margin-left:8px; vertical-align:middle; }
+  #registro { font: 12px/1.4 Consolas, monospace; background:#1b1626; color:#d9d2ea; border-radius:6px; padding:8px 10px; height:140px; overflow:auto; margin-top:12px; white-space:pre-wrap; }
+  .textos { display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:10px; }
+  .textos .doble { grid-column: 1 / 3; }
+  .etq-fila { display:flex; justify-content:space-between; align-items:flex-end; }
+  .etq-fila button { padding:3px 8px; font-size:12px; margin-bottom:3px; }
+  select.campo { width:100%; font:inherit; padding:7px 9px; border:1px solid var(--borde); border-radius:6px; background:#fff; }
+
+  #informe { display:none; }
+  .previa #informe { display:block; margin: 18px auto 0; width: 210mm; max-width:100%; background:#fff;
+                     padding: 16mm 15mm; box-shadow: 0 2px 14px rgba(40,20,70,.18); border:1px solid #e4dcef; }
+  .inf { --ink:#1f1d2b; --sec:#2E2160; --acento:#6B3FA0; --linea:#d9d2e6; --fondo:#f3eff9; --mut:#6a6680;
+         font-family: "Segoe UI", Arial, sans-serif; color:var(--ink); font-size:10.5pt; line-height:1.45; }
+  .inf * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .inf-cab { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding-bottom:10px; border-bottom:2.5px solid var(--sec); }
+  .inf-marca { display:flex; gap:10px; align-items:center; }
+  .inf-marca svg { width:46px; height:46px; flex:none; }
+  .inf-marca .n { font-size:17pt; font-weight:800; letter-spacing:2px; color:var(--sec); line-height:1; }
+  .inf-marca .d { font-size:8.5pt; color:var(--mut); margin-top:3px; }
+  .inf-tit { text-align:right; }
+  .inf-tit .t { font-size:15pt; font-weight:800; letter-spacing:.6px; color:var(--sec); }
+  .inf-tit .st { font-size:9pt; color:var(--mut); }
+  .inf-tit .meta { font-size:8.5pt; color:var(--mut); margin-top:4px; }
+  .inf-sec { margin-top:14px; }
+  .inf-sec h3 { margin:0 0 7px; font-size:10pt; letter-spacing:.8px; text-transform:uppercase; color:var(--sec);
+                background:var(--fondo); border-left:4px solid var(--acento); padding:4px 8px; break-after: avoid; }
+  .inf-id { width:100%; border-collapse:collapse; font-size:9.5pt; }
+  .inf-id td { padding:3px 6px; border-bottom:1px solid var(--linea); vertical-align:top; background:none !important; }
+  .inf-id td.k { color:var(--mut); width:19%; white-space:nowrap; }
+  .inf-id td.v { font-weight:600; width:31%; }
+  .inf p { margin:0 0 6px; text-align:justify; }
+  .inf-kpi { display:grid; grid-template-columns: repeat(5,1fr); gap:6px; margin:8px 0 2px; }
+  .inf-kpi div { border:1px solid var(--linea); border-radius:5px; padding:6px 8px; break-inside:avoid; }
+  .inf-kpi b { display:block; font-size:14pt; color:var(--sec); line-height:1.1; }
+  .inf-kpi span { font-size:7.8pt; color:var(--mut); }
+  .inf-graf { break-inside:avoid; margin-top:6px; }
+  .inf-graf svg { width:100%; height:auto; display:block; }
+  .inf-tab { width:100%; border-collapse:collapse; font-size:8.6pt; margin-top:4px; }
+  .inf-tab th { background:var(--sec) !important; color:#fff; font-weight:600; padding:5px 4px; text-align:left; }
+  .inf-tab td { padding:4px; border-bottom:1px solid var(--linea); background:none !important; }
+  .inf-tab tr:nth-child(even) td { background:#faf8fd !important; }
+  .inf-tab tr { break-inside:avoid; }
+  .inf-tab .num { text-align:right; white-space:nowrap; }
+  .inf-caja { border:1px solid var(--linea); border-radius:5px; padding:7px 10px; min-height:14mm; white-space:pre-wrap; }
+  .inf-caja.vacia { color:#aaa; font-style:italic; }
+  .inf-sub { font-size:9pt; font-weight:700; color:var(--sec); margin:8px 0 3px; }
+  .inf-firmas { display:flex; gap:22mm; margin-top:16mm; break-inside:avoid; }
+  .inf-cierre { break-inside:avoid; }
+  .inf-firmas div { flex:1; border-top:1px solid #555; padding-top:4px; text-align:center; font-size:8.8pt; }
+  .inf-firmas small { display:block; color:var(--mut); }
+  .inf-pie { margin-top:7mm; padding-top:5px; border-top:1px solid var(--linea); font-size:7.5pt; color:var(--mut); display:flex; justify-content:space-between; gap:10px; }
+
+  @media print {
+    @page { size: A4; margin: 14mm 14mm 16mm; @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 8pt Arial; color:#6a6680; } }
+    body { background:#fff; }
+    .hoja { box-shadow:none; margin:0; padding:0; max-width:none; }
+    .hoja > *:not(#informe) { display:none !important; }
+    #informe, .previa #informe { display:block !important; width:auto !important; max-width:none !important; padding:0 !important;
+                                 margin:0 !important; box-shadow:none !important; border:0 !important; }
+  }
+</style>
+</head>
+<body>
+<div class="hoja">
+  <h1>JIMMY · <span class="tit-pantalla">Panel de control y reporte</span><span class="tit-pdf">Reporte de sesiones de rehabilitación</span></h1>
+  <p class="sub">Guante robótico de flexo-extensión del índice · IRB2002</p>
+  <div class="barra"></div>
+
+  <div class="barra-top no-pdf">
+    <button id="btnConectar">Conectar por USB</button>
+    <button class="sec" id="btnDesconectar" disabled>Desconectar</button>
+    <span id="estado" class="estado">Conecte JIMMY con el cable USB y use Chrome o Edge. Cierre antes el Monitor Serie de Arduino.</span>
+  </div>
+  <!-- Pestañas: pantalla en vivo y reporte -->
+  <div class="pestanas no-pdf">
+    <button class="pestana activa" data-tab="tabPantalla">Pantalla y control</button>
+    <button class="pestana" data-tab="tabReporte">Reporte</button>
+  </div>
+
+  <!-- Pestaña 1, copia de la pantalla del guante y botones -->
+  <div id="tabPantalla">
+    <div class="vivo">
+      <div>
+        <canvas id="lienzo" width="160" height="128"></canvas>
+        <div class="vivo-pie">
+          <span class="chip" id="chip"><span class="punto"></span><span id="espejoInfo">Sin conexión.</span></span>
+          <button class="sec" id="bGrande" title="Agrandar o achicar la pantalla">Agrandar</button>
+          <button class="sec" id="bCaptura" title="Guardar una imagen de la pantalla">Captura PNG</button>
+          <button class="sec" id="bDiag" title="Graba lo que hace el control para revisarlo después">Grabar diagnóstico</button>
+        </div>
+      </div>
+      <div>
+        <div class="mandos">
+          <button class="fis" id="bA0" title="Clic: ○ · Mantener 1 s: ○ mantenido"><b>○</b><span class="carga"></span></button>
+          <button class="fis" id="bA1" title="Clic: │ · Mantener 0,7 s: │ mantenido"><b>│</b><span class="carga"></span></button>
+          <button class="fis stop ancho" id="bStop" title="Igual que el botón ▲ del guante"><b>STOP · ▲</b></button>
+          <button class="sec ancho modo" id="bModo" title="Igual que mantener ○ + │ durante 3 s">Usuario ⇄ administrador</button>
+        </div>
+      </div>
+    </div>
+    <div id="registro"></div>
+  </div>
+
+  <!-- Pestaña 2, historial de sesiones y reporte -->
+  <div id="tabReporte" style="display:none">
+  <div class="panel no-pdf">
+    <h2>1. Leer las sesiones guardadas en el guante</h2>
+    <div class="fila">
+      <button id="btnLeer" disabled>Leer sesiones</button>
+      <span class="nota">El guante debe estar en un menú (no en un ejercicio).</span>
+    </div>
+    <details style="margin-top:8px">
+      <summary class="nota" style="cursor:pointer">¿Sin Chrome o no conecta? Pegar los datos a mano</summary>
+      <p class="nota">En el Monitor Serie de Arduino (115200 baudios) escriba <b>EXPORTAR</b>, copie desde <code>#JIMMY_EXPORT</code> hasta <code>#FIN_EXPORT</code> y péguelo aquí.</p>
+      <textarea id="pegado" placeholder="#JIMMY_EXPORT,1&#10;I,...&#10;H,..."></textarea>
+      <div class="fila" style="margin-top:8px"><button class="sec" id="btnPegado">Procesar datos pegados</button></div>
+    </details>
+  </div>
+
+  <div class="panel no-pdf">
+    <h2>2. Datos del informe</h2>
+    <div class="grid">
+      <div><label for="paciente">Paciente</label><input type="text" id="paciente" placeholder="Nombre o código del paciente"></div>
+      <div><label for="edad">Edad</label><input type="text" id="edad" placeholder="Ej.: 54 años"></div>
+      <div><label for="diagnostico">Diagnóstico médico</label><input type="text" id="diagnostico" placeholder="Ej.: rigidez post fractura de falange"></div>
+      <div><label for="mano">Segmento tratado</label><select id="mano" class="campo">
+        <option value="Dedo índice, mano derecha">Dedo índice, mano derecha</option>
+        <option value="Dedo índice, mano izquierda">Dedo índice, mano izquierda</option>
+        <option value="Dedo índice">Dedo índice (sin especificar)</option></select></div>
+      <div><label for="profesional">Kinesiólogo/a responsable</label><input type="text" id="profesional" placeholder="Nombre"></div>
+      <div><label for="desde">Desde</label><input type="date" id="desde"></div>
+      <div><label for="hasta">Hasta</label><input type="date" id="hasta"></div>
+    </div>
+  </div>
+
+  <div id="reporte" style="display:none">
+    <p class="no-pdf" style="margin:0 0 10px"><b>Reporte</b><span class="origen" id="origen"></span></p>
+    <div class="tarjetas" id="tarjetas"></div>
+    <div id="grafico" style="margin-bottom:16px"></div>
+    <table>
+      <thead><tr>
+        <th class="no-pdf">✓</th><th>#</th><th>Fecha</th><th>Ejercicio</th><th>Reps</th><th>Éxito</th>
+        <th>Objetivo</th><th>Ángulo<br>máx. prom.</th><th>Fuerza<br>real</th><th>Duración</th><th>Término</th>
+      </tr></thead>
+      <tbody id="filas"></tbody>
+    </table>
+    <p class="nota" id="calib"></p>
+
+    <div class="fila no-pdf" style="margin-top:18px">
+      <button id="btnPdf">Guardar informe en PDF</button>
+      <button class="sec" id="btnPrevia">Ver informe</button>
+      <button class="sec" id="btnCsv">Descargar CSV (Excel)</button>
+      <button class="peligro" id="btnBorrar" disabled title="Requiere conexión USB">Borrar historial del guante</button>
+    </div>
+    <p class="nota no-pdf">«Guardar informe en PDF» abre la ventana de impresión: elija <b>Guardar como PDF</b>, tamaño A4 y, en
+      «Más opciones», desmarque <b>Encabezados y pies de página</b> (el informe ya trae los suyos).</p>
+    <p class="no-pdf" id="msgGuardar" style="font-size:14px"></p>
+  </div>
+  </div>
+
+  <div id="informe" class="inf"></div>
+</div>
+
+<script>
+
+// Cómo terminó cada sesión
+const FIN = ["Completa", "Terminada por el usuario", "Parada de seguridad", "Interrumpida"];
+const FIN_CORTO = ["Completa", "Por el usuario", "Parada seguridad", "Interrumpida"];
+let datos = null;
+let puerto = null, escritor = null;
+
+const $ = id => document.getElementById(id);
+function estado(t, tipo = "") { const e = $("estado"); e.textContent = t; e.className = "estado " + tipo; }
+
+let lector = null, leyendo = false, bloqueExport = null;
+
+function log(t) {
+  const r = $("registro");
+  r.textContent += t + "\n";
+  const l = r.textContent.split("\n");
+  if (l.length > 200) r.textContent = l.slice(-200).join("\n");
+  r.scrollTop = r.scrollHeight;
+}
+
+// Conexión por USB con Web Serial (solo Chrome o Edge)
+async function enviar(c) {
+  if (!escritor) return;
+  try { await escritor.write(new TextEncoder().encode(c + "\n")); } catch (e) { estado("Error al enviar: " + e.message, "err"); }
+}
+
+let quiereConexion = false, versionOk = false, chequeo = null;
+
+function limpiarConexion() {
+  puerto = escritor = lector = null;
+  leyendo = false;
+  ["btnDesconectar", "btnLeer", "btnBorrar"].forEach(id => $(id).disabled = true);
+  $("btnConectar").disabled = false;
+  espejoVisto = false;
+}
+
+async function abrir(p) {
+  await p.open({ baudRate: 115200 });
+  puerto = p;
+  escritor = puerto.writable.getWriter();
+  leyendo = true;
+  leerSiempre();
+  ["btnDesconectar", "btnLeer", "btnBorrar"].forEach(id => $(id).disabled = false);
+  $("btnConectar").disabled = true;
+  estado("Conectado. Revisando el guante…", "ok");
+  $("espejoInfo").textContent = "Esperando la pantalla del guante…";
+  versionOk = false; espejoVisto = false;
+  await iniciarEspejo();
+}
+
+async function iniciarEspejo() {
+  clearTimeout(chequeo);
+  for (let intento = 0; intento < 3 && escritor; intento++) {
+    await enviar("VERSION");
+    await enviar("HORA " + Math.floor(Date.now() / 1000));
+    await enviar("ESPEJO 1");
+    await new Promise(r => setTimeout(r, 2000));
+    if (espejoVisto) return;
+  }
+  if (!escritor) return;
+  if (!versionOk) estado("El guante responde, pero tiene un código anterior sin pantalla remota. Cargue el último jimmy_v10.ino (con esta página cerrada) y vuelva a conectar.", "err");
+  else estado("El guante tiene el código nuevo pero no envía la pantalla. Revise el registro de abajo.", "err");
+}
+
+async function conectar() {
+  if (!("serial" in navigator)) { estado("Este navegador no permite USB. Use Chrome o Edge.", "err"); return; }
+  try {
+    const p = await navigator.serial.requestPort();
+    quiereConexion = true;
+    await abrir(p);
+  } catch (e) {
+    if (String(e).includes("already open")) estado("El puerto está ocupado: cierre el Monitor Serie de Arduino (u otra pestaña) y reintente.", "err");
+    else estado("No se pudo conectar: " + e.message, "err");
+  }
+}
+
+async function desconectar() {
+  quiereConexion = false;
+  try { await enviar("ESPEJO 0"); } catch (e) {}
+  leyendo = false;
+  try { if (lector) await lector.cancel(); } catch (e) {}
+  try { if (escritor) escritor.releaseLock(); } catch (e) {}
+  try { if (puerto) await puerto.close(); } catch (e) {}
+  limpiarConexion();
+    estado("Desconectado.");
+}
+
+if ("serial" in navigator) {
+  navigator.serial.addEventListener("disconnect", () => {
+    if (!puerto) return;
+    limpiarConexion();
+        estado(quiereConexion ? "Se perdió el USB. Reconectando apenas vuelva el guante…" : "Desconectado.", quiereConexion ? "err" : "");
+  });
+  navigator.serial.addEventListener("connect", async ev => {
+    if (!quiereConexion || puerto) return;
+    await new Promise(r => setTimeout(r, 1500));
+    try { await abrir(ev.target); } catch (e) { estado("No se pudo reconectar: " + e.message + ". Presione Conectar.", "err"); }
+  });
+}
+
+// Lee todo lo que manda el guante, línea por línea
+async function leerSiempre() {
+  const dec = new TextDecoder();
+  let buf = "";
+  while (leyendo && puerto && puerto.readable) {
+    lector = puerto.readable.getReader();
+    try {
+      while (true) {
+        const { value, done } = await lector.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let k;
+        while ((k = buf.indexOf("\n")) >= 0) { linea(buf.slice(0, k).replace(/\r$/, "")); buf = buf.slice(k + 1); }
+      }
+    } catch (e) {
+      if (leyendo && quiereConexion) estado("Se perdió el USB. Reconectando apenas vuelva el guante…", "err");
+    } finally { try { lector.releaseLock(); } catch (e) {} }
+    if (!leyendo) break;
+    await new Promise(r => setTimeout(r, 300));
+  }
+}
+
+function linea(l) {
+  if (l.startsWith("~")) { espejoLinea(l); return; }
+  if (diag.on && !l.startsWith("~")) diag.lineas.push(((performance.now() - diag.t0) / 1000).toFixed(3) + "\t" + l);
+  if (l.startsWith("Z,")) return;
+  if (l.startsWith("#JIMMY_EXPORT")) { bloqueExport = [l]; return; }
+  if (bloqueExport) {
+    bloqueExport.push(l);
+    if (l.startsWith("#FIN_EXPORT")) { procesar(bloqueExport.join("\n"), Date.now() / 1000); bloqueExport = null; $("btnBorrar").disabled = false; }
+    return;
+  }
+  if (l.startsWith("# Jimmy V10")) { log(l); if (espejoVisto) repedirEspejo(); return; }
+  if (l.startsWith("#VERSION")) { versionOk = l.includes("espejo") && !l.includes("sin_espejo"); log(l); return; }
+  if (l.startsWith("#ESPEJO_OK")) { log(l); return; }
+  if (l.startsWith("#OCUPADO")) { estado("El guante está en un ejercicio: termínelo y vuelva a un menú.", "err"); return; }
+  if (l.startsWith("#HISTORIAL_BORRADO")) { estado("Historial del guante borrado. Los datos de esta página se mantienen.", "ok"); return; }
+  if (l.startsWith("#") || l.startsWith("R,") || l.startsWith("S,")) log(l);
+}
+
+// Grabar diagnóstico: guarda todo lo que llega y lo baja como .txt
+const diag = { on: false, lineas: [], t0: 0 };
+$("bDiag").onclick = async () => {
+  if (!escritor) { estado("Primero conecte el guante.", "err"); return; }
+  if (!diag.on) {
+    diag.on = true; diag.lineas = []; diag.t0 = performance.now();
+    await enviar("DIAG 1");
+    $("bDiag").textContent = "Detener y descargar";
+    log("# Grabando diagnóstico…");
+    return;
+  }
+  diag.on = false;
+  try { await enviar("DIAG 0"); } catch (e) {}
+  $("bDiag").textContent = "Grabar diagnóstico";
+  const f = new Date(), d = n => String(n).padStart(2, "0");
+  const nombre = `jimmy_diag_${f.getFullYear()}${d(f.getMonth() + 1)}${d(f.getDate())}_${d(f.getHours())}${d(f.getMinutes())}.txt`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([diag.lineas.join("\n") + "\n"], { type: "text/plain" }));
+  a.download = nombre; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  log(`# Diagnóstico guardado: ${nombre} (${diag.lineas.length} líneas)`);
+};
+
+// Espejo de la pantalla, el guante manda la imagen por filas
+const lienzo = $("lienzo"), ctx = lienzo.getContext("2d");
+const img = ctx.createImageData(160, 128);
+const pal = Array.from({ length: 16 }, () => [18, 15, 32]);
+let espejoVisto = false, pendiente = false, nLineas = 0, tUltEspejo = 0, pidiendo = false;
+let retener = false, tSinMostrar = 0;
+function rgb565(c) { return [((c >> 11) & 31) * 255 / 31 | 0, ((c >> 5) & 63) * 255 / 63 | 0, (c & 31) * 255 / 31 | 0]; }
+function espejoLinea(l) {
+  tUltEspejo = Date.now();
+  if (l === "~K") return;
+  if (!espejoVisto) { espejoVisto = true; estado("Conectado ✓ · pantalla en vivo", "ok"); }
+  if (l === "~G") { retener = true; tSinMostrar = performance.now(); return; }
+  if (l === "~V") { retener = false; tSinMostrar = 0; pintar(); return; }
+  if (l === "~R") return;
+  if (l.startsWith("~P,")) { const p = l.split(","); pal[+p[1]] = rgb565(+p[2]); return; }
+  if (!l.startsWith("~F,")) return;
+  const a = l.indexOf(","), b = l.indexOf(",", a + 1), c = l.indexOf(",", b + 1);
+  const y = +l.slice(a + 1, b); let x = +l.slice(b + 1, c);
+  if (!(y >= 0 && y < 128)) return;
+  const re = /([A-P])(\d*)/g, datos = l.slice(c + 1); let m;
+  while ((m = re.exec(datos))) {
+    const col = pal[m[1].charCodeAt(0) - 65], n = m[2] ? +m[2] : 1;
+    for (let i = 0; i < n && x < 160; i++, x++) {
+      const o = (y * 160 + x) * 4;
+      img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
+    }
+  }
+  nLineas++;
+  if (!retener) pintar();
+}
+
+// Si no llega el aviso de fin de cambio, mostramos igual a los 2 s
+setInterval(() => { if (retener && performance.now() - tSinMostrar > 2000) { retener = false; pintar(); } }, 100);
+function pintar() {
+  if (pendiente) return;
+  pendiente = true;
+  requestAnimationFrame(() => { ctx.putImageData(img, 0, 0); pendiente = false; });
+}
+function chip(t, tipo) { $("espejoInfo").textContent = t; $("chip").className = "chip " + (tipo || ""); }
+setInterval(() => {
+  if (!escritor) { chip(puerto ? "Conectando…" : "Sin conexión.", ""); return; }
+  if (!espejoVisto) { chip("Esperando la pantalla del guante…", "esp"); return; }
+  const s = (Date.now() - tUltEspejo) / 1000;
+  if (s < 2.5) chip("En vivo", "ok");
+  else chip("Recuperando pantalla…", "esp");
+}, 500);
+$("bGrande").onclick = () => { const g = $("lienzo").classList.toggle("grande"); $("bGrande").textContent = g ? "Achicar" : "Agrandar"; };
+$("bCaptura").onclick = () => {
+  const c = document.createElement("canvas"); c.width = 640; c.height = 512;
+  const x = c.getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(lienzo, 0, 0, 640, 512);
+  const a = document.createElement("a");
+  a.download = "JIMMY_pantalla_" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".png";
+  a.href = c.toDataURL("image/png"); a.click();
+};
+
+// Si el guante se reinicia, le volvemos a pedir la pantalla
+async function repedirEspejo() {
+  if (pidiendo || !escritor) return;
+  pidiendo = true;
+  try { await enviar("HORA " + Math.floor(Date.now() / 1000)); await enviar("ESPEJO 1"); } catch (e) {}
+  tUltEspejo = Date.now();
+  pidiendo = false;
+}
+setInterval(() => {
+  if (escritor && espejoVisto && Date.now() - tUltEspejo > 3000) repedirEspejo();
+}, 1000);
+
+// Botones del panel, mismos tiempos de toque y mantenido que en el guante
+const LARGO_MS = { A0: 1000, A1: 700 };
+const pulsos = {};
+function apretar(b) {
+  if (!escritor || pulsos[b]) return;
+  const el = $("b" + b), carga = el.querySelector(".carga");
+  const p = pulsos[b] = { t0: performance.now(), largo: false, raf: 0 };
+  el.classList.add("apretado");
+  if (b === "A0") {
+    enviar("BTN A0+");
+    p.sost = setInterval(() => enviar("BTN A0+"), 100);
+  }
+  const animar = () => {
+    const f = Math.min(1, (performance.now() - p.t0) / LARGO_MS[b]);
+    carga.style.width = (f * 100) + "%";
+    if (f >= 1 && !p.largo) { p.largo = true; el.classList.add("largo"); enviar("BTN " + b + "L"); }
+    if (pulsos[b] === p) p.raf = requestAnimationFrame(animar);
+  };
+  p.raf = requestAnimationFrame(animar);
+}
+function soltar(b, cancelar) {
+  const p = pulsos[b];
+  if (!p) return;
+  delete pulsos[b];
+  cancelAnimationFrame(p.raf);
+  if (p.sost) { clearInterval(p.sost); enviar("BTN A0-"); }
+  const el = $("b" + b);
+  el.classList.remove("apretado", "largo");
+  el.querySelector(".carga").style.width = "0";
+  if (!p.largo && !cancelar) enviar("BTN " + b);
+}
+for (const b of ["A0", "A1"]) {
+  const el = $("b" + b);
+  el.addEventListener("pointerdown", e => { e.preventDefault(); el.setPointerCapture(e.pointerId); apretar(b); });
+  el.addEventListener("pointerup", () => soltar(b, false));
+  el.addEventListener("pointercancel", () => soltar(b, true));
+  el.addEventListener("contextmenu", e => e.preventDefault());
+}
+$("bStop").addEventListener("pointerdown", e => { e.preventDefault(); if (escritor) enviar("STOP"); });
+$("bModo").onclick = () => enviar("MODO");
+window.addEventListener("blur", () => { soltar("A0", true); soltar("A1", true); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { soltar("A0", true); soltar("A1", true); } });
+
+// Atajos: Enter es A0, espacio o flechas son A1 y Esc es STOP
+const TECLA_A0 = k => k === "Enter", TECLA_A1 = k => k === " " || k === "ArrowDown" || k === "ArrowRight";
+document.addEventListener("keydown", e => {
+  if ($("tabPantalla").style.display === "none" || !escritor) return;
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+  const b = TECLA_A0(e.key) ? "A0" : TECLA_A1(e.key) ? "A1" : null;
+  if (e.key === "Escape") { e.preventDefault(); enviar("STOP"); return; }
+  if (!b) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  if (e.shiftKey) { enviar("BTN " + b + "L"); return; }
+  apretar(b);
+});
+document.addEventListener("keyup", e => {
+  const b = TECLA_A0(e.key) ? "A0" : TECLA_A1(e.key) ? "A1" : null;
+  if (b) { e.preventDefault(); soltar(b, false); }
+});
+
+document.querySelectorAll(".pestana").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".pestana").forEach(x => x.classList.toggle("activa", x === b));
+  $("tabPantalla").style.display = b.dataset.tab === "tabPantalla" ? "" : "none";
+  $("tabReporte").style.display = b.dataset.tab === "tabReporte" ? "" : "none";
+});
+
+// Borra el historial guardado en el guante
+async function borrar() {
+  if (!escritor) return;
+  if (!confirm("¿Borrar todas las sesiones guardadas en el guante? Antes guarde el PDF o el CSV.")) return;
+  await enviar("BORRAR_HISTORIAL");
+}
+
+// Arma la lista de sesiones con lo que mandó el guante
+function procesar(texto, ahoraExport) {
+  const lineas = texto.split(/\r?\n/).map(l => l.replace(/^\[[^\]]*\]\s*/, "").trim());
+  let info = null; const sesiones = [];
+  for (const l of lineas) {
+    const p = l.split(",");
+    if (p[0] === "I" && p.length >= 9) {
+      info = { encendido:+p[1], reloj:+p[2], uptime:+p[3], n:+p[4], rango:+p[5], lim:+p[6], k:+p[7], r2:+p[8] };
+    } else if (p[0] === "H" && p.length >= 17) {
+      sesiones.push({ idx:+p[1], fecha:+p[2], encendido:+p[3], dur:+p[4], modo:+p[5], nivel:+p[6], total:+p[7],
+        hechas:+p[8], exitosas:+p[9], fin:+p[10], objetivo:+p[11], angProm:+p[12], angMax:+p[13],
+        fRef:+p[14], fReal:+p[15], fMax:+p[16], incluir:true });
+    }
+  }
+  if (!info) { estado("No se encontraron datos de JIMMY en el texto.", "err"); return; }
+  for (const s of sesiones) {
+    if (s.fecha >= 1e9) s.t = new Date(s.fecha * 1000);
+    else if (s.encendido === info.encendido && ahoraExport) s.t = new Date((ahoraExport - (info.uptime - s.fecha)) * 1000);
+    else s.t = null;
+  }
+  datos = { info, sesiones, origen: "guante" };
+  $("msgGuardar").textContent = "";
+  estado(`Leídas ${sesiones.length} sesiones.`, "ok");
+  dibujar();
+}
+
+const fmtF = t => t ? t.toLocaleDateString("es-CL", { day:"2-digit", month:"2-digit", year:"numeric" }) + "<br>" +
+  t.toLocaleTimeString("es-CL", { hour:"2-digit", minute:"2-digit", hour12:false }) : null;
+const dur = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+function enRango(s) {
+  if (!s.t) return true;
+  const d = $("desde").value, h = $("hasta").value;
+  if (d && s.t < new Date(d + "T00:00:00")) return false;
+  if (h && s.t > new Date(h + "T23:59:59")) return false;
+  return true;
+}
+
+function dibujar() {
+  if (!datos) return;
+  const { info, sesiones } = datos;
+  $("reporte").style.display = "";
+  const usadas = sesiones.filter(s => s.incluir && enRango(s));
+  const reps = usadas.reduce((a, s) => a + s.hechas, 0);
+  const exit = usadas.reduce((a, s) => a + s.exitosas, 0);
+  const s4 = usadas.filter(s => s.modo === 4 && s.fReal > 0);
+  const fProm = s4.length ? s4.reduce((a, s) => a + s.fReal, 0) / s4.length : null;
+  $("tarjetas").innerHTML = [
+    [usadas.length, "sesiones"],
+    [reps, "repeticiones realizadas"],
+    [reps ? Math.round(100 * exit / reps) + " %" : "–", "repeticiones exitosas"],
+    [fProm !== null ? fProm.toFixed(1) + " N" : "–", "fuerza media (ej. de fuerza)"]
+  ].map(([v, e]) => `<div class="tarjeta"><div class="v">${v}</div><div class="e">${e}</div></div>`).join("");
+
+  $("filas").innerHTML = sesiones.map((s, i) => {
+    const pct = s.hechas ? Math.round(100 * s.exitosas / s.hechas) : 0;
+    const ej = s.modo === 3 ? "03 Movimiento" : `04 Fuerza <span class="nota">nivel ${s.nivel}</span>`;
+    const fuerza = s.modo === 4 ? `<span style="white-space:nowrap">${s.fReal ? s.fReal.toFixed(1) : "–"} N</span><br><span class="nota">meta ${s.fRef.toFixed(1)}</span>` : `<span class="nota">–</span>`;
+    const fecha = fmtF(s.t) || `<span class="nota">Sin fecha (encendido #${s.encendido})</span>`;
+    const excl = !(s.incluir && enRango(s));
+    return `<tr class="${excl ? "excluida" : ""}" style="${excl ? "opacity:.45" : ""}">
+      <td class="no-pdf"><input type="checkbox" data-i="${i}" ${s.incluir ? "checked" : ""}></td>
+      <td>${s.idx}</td><td>${fecha}</td><td>${ej}</td>
+      <td style="white-space:nowrap">${s.hechas}/${s.total}</td><td style="white-space:nowrap">${s.exitosas} · ${pct} %</td>
+      <td>${s.objetivo}°</td><td>${s.hechas ? s.angProm + "°" : "–"}</td><td>${fuerza}</td>
+      <td>${dur(s.dur)}</td><td><span class="tag t${s.fin}">${FIN[s.fin] || "?"}</span></td></tr>`;
+  }).join("");
+  document.querySelectorAll("#filas input[type=checkbox]").forEach(c =>
+    c.addEventListener("change", e => { datos.sesiones[+e.target.dataset.i].incluir = e.target.checked; dibujar(); }));
+
+  dibujarGrafico(usadas);
+  $("origen").textContent = "desde el guante";
+  $("calib").textContent = !info ? "" : info.rango > 0
+    ? `Calibración de movimiento vigente: rango ${info.rango.toFixed(0)}°, límite seguro ${info.lim.toFixed(0)}°, ajuste del cable r² = ${info.r2.toFixed(2)}.`
+    : "Sin calibración de movimiento vigente en el guante.";
+  construirInforme();
+}
+
+function dibujarGrafico(us) {
+  if (!us.length) { $("grafico").innerHTML = ""; return; }
+  const W = 900, H = 170, m = { l: 36, r: 10, t: 22, b: 26 };
+  const n = us.length, bw = Math.min(46, (W - m.l - m.r) / n * 0.7), paso = (W - m.l - m.r) / n;
+  let g = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Arial" font-size="11">`;
+  g += `<text x="${m.l}" y="13" fill="#4B1E78" font-weight="bold">Repeticiones exitosas por sesión (%)</text>`;
+  for (const v of [0, 50, 100]) {
+    const y = m.t + (H - m.t - m.b) * (1 - v / 100);
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="#ddd3ea"/><text x="${m.l - 6}" y="${y + 4}" text-anchor="end" fill="#5b5670">${v}</text>`;
+  }
+  us.forEach((s, i) => {
+    const pct = s.hechas ? 100 * s.exitosas / s.hechas : 0;
+    const h = (H - m.t - m.b) * pct / 100, x = m.l + paso * i + (paso - bw) / 2, y = H - m.b - h;
+    g += `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(h, 1)}" rx="3" fill="${s.modo === 3 ? "#4B1E78" : "#B0127A"}"/>`;
+    g += `<text x="${x + bw / 2}" y="${H - m.b + 14}" text-anchor="middle" fill="#5b5670">${s.idx}</text>`;
+  });
+  g += `<rect x="${W - 210}" y="4" width="10" height="10" fill="#4B1E78"/><text x="${W - 196}" y="13" fill="#5b5670">03 movimiento</text>`;
+  g += `<rect x="${W - 105}" y="4" width="10" height="10" fill="#B0127A"/><text x="${W - 91}" y="13" fill="#5b5670">04 fuerza</text>`;
+  $("grafico").innerHTML = g + "</svg>";
+}
+
+function esc(t) { const d = document.createElement("div"); d.textContent = t; return d.innerHTML; }
+const fCorta = t => t.toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit", year: "numeric" });
+const fDM = t => t.toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit" });
+const prom = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const f1 = x => x == null ? "–" : x.toLocaleString("es-CL", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const f0 = x => x == null ? "–" : Math.round(x).toLocaleString("es-CL");
+
+// Informe para el paciente
+function sesionesInforme() {
+  if (!datos) return [];
+  return datos.sesiones.filter(s => s.incluir && enRango(s))
+    .slice().sort((a, b) => (a.t && b.t) ? a.t - b.t : a.t ? -1 : b.t ? 1 : a.idx - b.idx);
+}
+
+function textoResumen() {
+  const us = sesionesInforme();
+  if (!us.length) return "";
+  const conF = us.filter(s => s.t), s3 = us.filter(s => s.modo === 3), s4 = us.filter(s => s.modo === 4);
+  const reps = us.reduce((a, s) => a + s.hechas, 0), ex = us.reduce((a, s) => a + s.exitosas, 0);
+  const min = Math.round(us.reduce((a, s) => a + s.dur, 0) / 60);
+  let t = conF.length >= 2 ? `Entre el ${fCorta(conF[0].t)} y el ${fCorta(conF[conF.length - 1].t)} se registraron `
+        : conF.length === 1 ? `El ${fCorta(conF[0].t)} se registraron ` : "Se registraron ";
+  t += `${us.length} ${us.length === 1 ? "sesión" : "sesiones"} con el guante robótico JIMMY`;
+  const partes = [];
+  if (s3.length) partes.push(`${s3.length} de movimiento asistido`);
+  if (s4.length) partes.push(`${s4.length} de oposición de fuerza`);
+  t += partes.length ? ` (${partes.join(" y ")}), ` : ", ";
+  t += `con un total de ${reps} repeticiones de flexo-extensión del dedo índice y ${min} minutos de trabajo. `;
+  if (reps) t += `El ${Math.round(100 * ex / reps)} % de las repeticiones alcanzó el ángulo objetivo. `;
+  const con = us.filter(s => s.hechas);
+  if (con.length >= 2) {
+    const a = con[0].angProm, b = con[con.length - 1].angProm, d = b - a;
+    t += `El ángulo máximo promedio de flexión fue de ${f0(a)}° en la primera sesión y de ${f0(b)}° en la última` +
+         (Math.abs(d) >= 2 ? ` (${d > 0 ? "+" : "−"}${f0(Math.abs(d))}°). ` : `, sin cambios relevantes. `);
+  } else if (con.length === 1) t += `El ángulo máximo promedio de flexión fue de ${f0(con[0].angProm)}°. `;
+  const s4f = s4.filter(s => s.fReal > 0);
+  if (s4f.length) {
+    const nMax = Math.max(...s4f.map(s => s.nivel));
+    t += `En oposición de fuerza se trabajó hasta el nivel ${nMax}, con una fuerza media sostenida de ${f1(prom(s4f.map(s => s.fReal)))} N ` +
+         `(meta media ${f1(prom(s4f.map(s => s.fRef)))} N). `;
+  }
+  const paradas = us.filter(s => s.fin === 2).length;
+  t += paradas ? `Se registraron ${paradas} ${paradas === 1 ? "detención" : "detenciones"} por los sistemas de seguridad del equipo.`
+               : `No se registraron detenciones por los sistemas de seguridad del equipo.`;
+  return t;
+}
+
+const GV = "#2E2160", GM = "#B0127A", GA = "#C99700", GG = "#9a95ad", GL = "#e4deee";
+function ejeY(W, H, m, max, paso, unidad) {
+  let g = "";
+  for (let v = 0; v <= max + 1e-9; v += paso) {
+    const y = m.t + (H - m.t - m.b) * (1 - v / max);
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="${GL}"/>` +
+         `<text x="${m.l - 6}" y="${y + 3.5}" text-anchor="end" fill="${GG}">${v}${unidad}</text>`;
+  }
+  return g;
+}
+function etiquetaX(s) { return s.t ? fDM(s.t) : "#" + s.idx; }
+function leyenda(W, items) {
+  let x = W - 10, g = "";
+  for (const [txt, col, tipo] of items.slice().reverse()) {
+    const w = txt.length * 5.6 + 22; x -= w;
+    g += tipo === "linea" ? `<line x1="${x}" x2="${x + 14}" y1="9" y2="9" stroke="${col}" stroke-width="2" stroke-dasharray="${tipo === "linea" && col === GG ? "4 3" : ""}"/>`
+                          : `<rect x="${x}" y="4" width="11" height="10" rx="2" fill="${col}"/>`;
+    g += `<text x="${x + 17}" y="13" fill="#555">${txt}</text>`;
+  }
+  return g;
+}
+
+// Gráficos del informe
+function grafAngulo(us) {
+  const pts = us.filter(s => s.hechas);
+  if (!pts.length) return "";
+  const W = 720, H = 190, m = { l: 40, r: 12, t: 26, b: 26 };
+  const max = Math.max(30, Math.ceil(Math.max(...pts.map(s => Math.max(s.angProm, s.objetivo))) / 15) * 15 + 5);
+  const max2 = Math.ceil(max / 15) * 15;
+  const X = i => m.l + (pts.length === 1 ? (W - m.l - m.r) / 2 : (W - m.l - m.r) * i / (pts.length - 1));
+  const Y = v => m.t + (H - m.t - m.b) * (1 - v / max2);
+  let g = `<svg viewBox="0 0 ${W} ${H}" font-family="Arial" font-size="10">`;
+  g += `<text x="${m.l}" y="13" font-weight="bold" fill="${GV}" font-size="11">Ángulo máximo de flexión por sesión</text>`;
+  g += leyenda(W, [["Promedio de la sesión", GV, "rect"], ["Objetivo", GG, "linea"]]);
+  g += ejeY(W, H, m, max2, 15, "°");
+  g += `<polyline fill="none" stroke="${GG}" stroke-width="1.6" stroke-dasharray="4 3" points="${pts.map((s, i) => `${X(i)},${Y(s.objetivo)}`).join(" ")}"/>`;
+  g += `<polyline fill="none" stroke="${GV}" stroke-width="2.2" points="${pts.map((s, i) => `${X(i)},${Y(s.angProm)}`).join(" ")}"/>`;
+  const cada = Math.ceil(pts.length / 16);
+  pts.forEach((s, i) => {
+    g += `<circle cx="${X(i)}" cy="${Y(s.angProm)}" r="3.2" fill="${s.modo === 4 ? GM : GV}" stroke="#fff" stroke-width="1"/>`;
+    if (i % cada === 0 || i === pts.length - 1) g += `<text x="${X(i)}" y="${H - m.b + 14}" text-anchor="middle" fill="${GG}">${etiquetaX(s)}</text>`;
+  });
+  return g + "</svg>";
+}
+function grafExito(us) {
+  const pts = us.filter(s => s.hechas);
+  if (!pts.length) return "";
+  const W = 720, H = 165, m = { l: 40, r: 12, t: 26, b: 26 };
+  const paso = (W - m.l - m.r) / pts.length, bw = Math.min(34, paso * 0.62);
+  let g = `<svg viewBox="0 0 ${W} ${H}" font-family="Arial" font-size="10">`;
+  g += `<text x="${m.l}" y="13" font-weight="bold" fill="${GV}" font-size="11">Repeticiones que alcanzaron el objetivo (%)</text>`;
+  g += leyenda(W, [["Movimiento asistido", GV, "rect"], ["Oposición de fuerza", GM, "rect"]]);
+  g += ejeY(W, H, m, 100, 25, "");
+  const cada = Math.ceil(pts.length / 16);
+  pts.forEach((s, i) => {
+    const pct = 100 * s.exitosas / s.hechas, h = (H - m.t - m.b) * pct / 100;
+    const x = m.l + paso * i + (paso - bw) / 2, y = H - m.b - h;
+    g += `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(h, 1)}" rx="2" fill="${s.modo === 3 ? GV : GM}"/>`;
+    if (bw >= 18) g += `<text x="${x + bw / 2}" y="${y - 3}" text-anchor="middle" fill="#555" font-size="9">${Math.round(pct)}</text>`;
+    if (i % cada === 0 || i === pts.length - 1) g += `<text x="${x + bw / 2}" y="${H - m.b + 14}" text-anchor="middle" fill="${GG}">${etiquetaX(s)}</text>`;
+  });
+  return g + "</svg>";
+}
+function grafFuerza(us) {
+  const pts = us.filter(s => s.modo === 4 && s.hechas);
+  if (!pts.length) return "";
+  const W = 720, H = 165, m = { l: 40, r: 12, t: 26, b: 26 };
+  const max = Math.max(2, Math.ceil(Math.max(...pts.map(s => Math.max(s.fRef, s.fReal))) + 0.5));
+  const paso = (W - m.l - m.r) / pts.length, bw = Math.min(16, paso * 0.32);
+  let g = `<svg viewBox="0 0 ${W} ${H}" font-family="Arial" font-size="10">`;
+  g += `<text x="${m.l}" y="13" font-weight="bold" fill="${GV}" font-size="11">Oposición de fuerza: fuerza sostenida vs meta (N)</text>`;
+  g += leyenda(W, [["Meta del nivel", "#d8cde8", "rect"], ["Fuerza sostenida", GM, "rect"]]);
+  g += ejeY(W, H, m, max, 1, " N");
+  const Y = v => m.t + (H - m.t - m.b) * (1 - v / max);
+  const cada = Math.ceil(pts.length / 16);
+  pts.forEach((s, i) => {
+    const c = m.l + paso * i + paso / 2;
+    g += `<rect x="${c - bw - 1}" y="${Y(s.fRef)}" width="${bw}" height="${H - m.b - Y(s.fRef)}" rx="2" fill="#d8cde8"/>`;
+    g += `<rect x="${c + 1}" y="${Y(s.fReal)}" width="${bw}" height="${Math.max(1, H - m.b - Y(s.fReal))}" rx="2" fill="${GM}"/>`;
+    if (i % cada === 0 || i === pts.length - 1) g += `<text x="${c}" y="${H - m.b + 14}" text-anchor="middle" fill="${GG}">${etiquetaX(s)} · N${s.nivel}</text>`;
+  });
+  return g + "</svg>";
+}
+
+const LOGO = `<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="#2E2160"/>
+  <path d="M12 34 A14 14 0 0 1 36 22" fill="none" stroke="#C9A8F0" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 4"/>
+  <path d="M15 36 L22 25 L30 20" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="22" cy="25" r="2.6" fill="#B0127A"/><circle cx="30" cy="20" r="2.6" fill="#B0127A"/></svg>`;
+
+function caja(t, vacio) {
+  t = (t || "").trim();
+  return t ? `<div class="inf-caja">${esc(t)}</div>` : `<div class="inf-caja vacia">${vacio}</div>`;
+}
+
+function construirInforme() {
+  const us = sesionesInforme();
+  const v = id => $(id).value.trim();
+  const ahora = new Date();
+  const conF = us.filter(s => s.t);
+  const d = $("desde").value, h = $("hasta").value;
+  const periodo = d || h ? `${d ? fCorta(new Date(d + "T12:00")) : "inicio"} – ${h ? fCorta(new Date(h + "T12:00")) : fCorta(ahora)}`
+               : conF.length ? `${fCorta(conF[0].t)} – ${fCorta(conF[conF.length - 1].t)}` : "—";
+  const reps = us.reduce((a, s) => a + s.hechas, 0), ex = us.reduce((a, s) => a + s.exitosas, 0);
+  const con = us.filter(s => s.hechas), s4f = us.filter(s => s.modo === 4 && s.fReal > 0);
+  const info = datos && datos.info;
+
+  const filas = us.map((s, i) => `<tr>
+      <td>${i + 1}</td><td style="white-space:nowrap">${s.t ? fCorta(s.t) + " " + s.t.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hour12: false }) : "Sin fecha"}</td>
+      <td style="white-space:nowrap">${s.modo === 3 ? "Movimiento" : "Fuerza · nivel " + s.nivel}</td>
+      <td class="num">${s.hechas}/${s.total}</td><td class="num">${s.hechas ? Math.round(100 * s.exitosas / s.hechas) : 0} %</td>
+      <td class="num">${s.objetivo}°</td><td class="num">${s.hechas ? s.angProm + "°" : "–"}</td><td class="num">${s.hechas ? s.angMax + "°" : "–"}</td>
+      <td class="num">${s.modo === 4 ? f1(s.fReal) + " / " + f1(s.fRef) + " N" : "–"}</td>
+      <td class="num">${dur(s.dur)}</td><td style="white-space:nowrap">${FIN_CORTO[s.fin] || "–"}</td></tr>`).join("");
+
+  let n = 0; const sec = t => `<h3>${++n}. ${t}</h3>`;
+  $("informe").innerHTML = `
+  <div class="inf-cab">
+    <div class="inf-marca">${LOGO}<div><div class="n">JIMMY</div><div class="d">Rehabilitación robótica de mano</div></div></div>
+    <div class="inf-tit"><div class="t">INFORME DE REHABILITACIÓN</div><div class="st">Flexo-extensión asistida del dedo índice</div></div>
+  </div>
+
+  <div class="inf-sec">${sec("Identificación")}
+    <table class="inf-id"><tbody>
+      <tr><td class="k">Paciente</td><td class="v">${esc(v("paciente")) || "—"}</td><td class="k">Edad</td><td class="v">${esc(v("edad")) || "—"}</td></tr>
+      <tr><td class="k">Diagnóstico médico</td><td class="v" colspan="3">${esc(v("diagnostico")) || "—"}</td></tr>
+      <tr><td class="k">Segmento tratado</td><td class="v">${esc($("mano").value)}</td><td class="k">Período informado</td><td class="v">${periodo}</td></tr>
+      <tr><td class="k">Kinesiólogo/a responsable</td><td class="v">${esc(v("profesional")) || "—"}</td><td class="k">Dispositivo</td><td class="v">Guante robótico JIMMY V10</td></tr>
+    </tbody></table>
+  </div>
+
+  <div class="inf-sec">${sec("Resumen de la intervención")}
+    ${us.length ? `<p>${esc(textoResumen())}</p>` : `<p class="nota">Sin sesiones seleccionadas.</p>`}
+    <div class="inf-kpi">
+      <div><b>${us.length}</b><span>sesiones</span></div>
+      <div><b>${reps}</b><span>repeticiones</span></div>
+      <div><b>${reps ? Math.round(100 * ex / reps) + " %" : "–"}</b><span>alcanzaron el objetivo</span></div>
+      <div><b>${con.length ? f0(prom(con.map(s => s.angProm))) + "°" : "–"}</b><span>ángulo máx. promedio</span></div>
+      <div><b>${s4f.length ? f1(prom(s4f.map(s => s.fReal))) + " N" : "–"}</b><span>fuerza media sostenida</span></div>
+    </div>
+  </div>
+
+  ${con.length ? `<div class="inf-sec">${sec("Evolución")}
+    <div class="inf-graf">${grafAngulo(us)}</div>
+    <div class="inf-graf">${grafExito(us)}</div>
+    ${s4f.length ? `<div class="inf-graf">${grafFuerza(us)}</div>` : ""}
+  </div>` : ""}
+
+  <div class="inf-sec">${sec("Detalle de las sesiones")}
+    <table class="inf-tab"><thead><tr><th>#</th><th>Fecha</th><th>Ejercicio</th><th class="num">Reps</th><th class="num">Logro</th>
+      <th class="num">Objetivo</th><th class="num">Áng. prom.</th><th class="num">Áng. máx.</th><th class="num">Fuerza / meta</th><th class="num">Duración</th><th>Término</th></tr></thead>
+      <tbody>${filas || `<tr><td colspan="11">Sin sesiones seleccionadas.</td></tr>`}</tbody></table>
+    <p class="nota" style="margin-top:5px">Logro: porcentaje de repeticiones que alcanzaron el ángulo objetivo. Áng. prom.: promedio del ángulo máximo de cada repetición.
+      Fuerza: fuerza media sostenida durante la extensión contra resistencia y meta del nivel.</p>
+  </div>
+
+  ${info && info.rango > 0 ? `<div class="inf-sec">${sec("Parámetros del equipo")}
+    <p style="font-size:9pt">Calibración de movimiento vigente: rango ${f0(info.rango)}°, límite seguro ${f0(info.lim)}°, ajuste del modelo del cable r² = ${info.r2.toFixed(2)}.
+      Límite de tensión de seguridad: 7 N.</p></div>` : ""}
+  <div class="inf-cierre">
+  <div class="inf-firmas">
+    <div>${esc(v("profesional")) || "&nbsp;"}<small>Kinesiólogo/a responsable · firma y timbre</small></div>
+    <div>${esc(v("paciente")) || "&nbsp;"}<small>Paciente o tutor · firma</small></div>
+  </div>
+  <div class="inf-pie"><span>Datos registrados por los sensores del guante JIMMY (prototipo académico IRB2002, PUC). Complementan, no reemplazan, la evaluación clínica.</span></div></div>`;
+  document.title = `Informe JIMMY ${v("paciente") || "paciente"} ${ahora.toISOString().slice(0, 10)}`;
+}
+function actualizarEncabezado() { construirInforme(); }
+
+// Exporta las sesiones a CSV
+function csv() {
+  if (!datos) return;
+  const cab = ["sesion","fecha","ejercicio","nivel","reps_hechas","reps_total","exitosas","pct_exito","objetivo_deg","ang_max_prom_deg","ang_max_deg","fuerza_meta_N","fuerza_real_N","fuerza_max_N","duracion_s","termino"];
+  const filas = datos.sesiones.filter(s => s.incluir && enRango(s)).map(s => [s.idx, s.t ? s.t.toISOString() : "", s.modo === 3 ? "03" : "04", s.nivel,
+    s.hechas, s.total, s.exitosas, s.hechas ? Math.round(100 * s.exitosas / s.hechas) : 0, s.objetivo, s.angProm, s.angMax,
+    s.fRef, s.fReal, s.fMax, s.dur, FIN[s.fin]].join(";"));
+  const blob = new Blob(["﻿" + [cab.join(";"), ...filas].join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `JIMMY_sesiones_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+}
+
+// Datos chicos que quedan guardados en este computador
+const LS = { get: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
+             set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
+
+$("btnConectar").onclick = conectar;
+$("btnDesconectar").onclick = desconectar;
+$("btnLeer").onclick = () => { estado("Leyendo sesiones…"); enviar("EXPORTAR"); };
+$("btnPegado").onclick = () => procesar($("pegado").value, null);
+$("btnPdf").onclick = () => {
+  if (!datos) return;
+  if (!$("paciente").value.trim() && !confirm("El informe no tiene nombre de paciente. ¿Generarlo igual?")) return;
+  construirInforme(); window.print();
+};
+$("btnPrevia").onclick = () => {
+  const on = document.body.classList.toggle("previa");
+  $("btnPrevia").textContent = on ? "Ocultar informe" : "Ver informe";
+  if (on) { construirInforme(); $("informe").scrollIntoView({ behavior: "smooth" }); }
+};
+for (const id of ["profesional"]) {
+  const k = "jimmy_" + id; $(id).value = $(id).value || LS.get(k);
+  $(id).addEventListener("change", () => LS.set(k, $(id).value.trim()));
+}
+$("btnCsv").onclick = csv;
+$("btnBorrar").onclick = borrar;
+["paciente", "edad", "diagnostico", "mano", "profesional"]
+  .forEach(id => $(id).addEventListener("input", construirInforme));
+["desde", "hasta"].forEach(id => $(id).addEventListener("change", dibujar));
+</script>
+</body>
+</html>
